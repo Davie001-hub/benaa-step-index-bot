@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>davie Step Index Bot</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #111827;
+            color: white;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .panel {
+            background: #1f2937;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        #connect {
+            background: #22c55e;
+            color: white;
+        }
+
+        #start {
+            background: #3b82f6;
+            color: white;
+        }
+
+        #stop {
+            background: #ef4444;
+            color: white;
+        }
+
+        #status {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+  
+    
+<div id="loginSection">
+
+    <h2>Deriv Login</h2>
+
+    <button id="login">
+        Login to Deriv
+    </button>
+
+    <p id="loginStatus">
+        Not logged in
+    </p>
+
+</div>
+
+<hr>
+<div class="container">
+
+    <h1>Davie Step Index Bot</h1>
+
+    <div class="panel">
+
+        <h2>Connection</h2>
+
+        <button id="connect">Connect</button>
+        <button id="start">Start Bot</button>
+        <button id="stop">Stop Bot</button>
+
+        <div id="status">
+            Status: Disconnected
+        </div>
+
+    </div>
+
+   <div class="panel">
+
+    <h2>Bot Settings</h2>
+
+    <p>Contract: Rise + Fall</p>
+    <p>Duration: 2 ticks</p>
+
+    <label>
+        Stake:
+        <input id="stake" type="number" value="1" min="0.35" step="0.01">
+    </label>
+
+</div>
+
+<div class="panel">
+
+    <h2>Step Index</h2>
+
+    <select id="stepIndexSelect">
+        <option value="">Connect to Deriv first</option>
+    </select>
+
+</div>
+
+    <div class="panel">
+
+        <h2>Trade Log</h2>
+
+        <div id="tradeLog">
+            No trades yet.
+        </div>
+
+    </div>
+
+</div>
+
+```html
+<script>
+
+    let socket = null;
+
+    const status = document.getElementById("status");
+
+const DERIV_APP_ID = "357u3eTS0KOSxYtUprgND";
+console.log("DERIV APP ID:", DERIV_APP_ID);
+document.getElementById("login").onclick = async function () {
+
+    console.log("LOGIN BUTTON CLICKED");
+
+    const redirectUri =
+        "https://davie001-hub.github.io/benaa-step-index-bot/";
+
+    // Create PKCE verifier
+    const array =
+        crypto.getRandomValues(new Uint8Array(64));
+
+    const codeVerifier =
+        Array.from(array)
+            .map(v =>
+                "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"[v % 66]
+            )
+            .join("");
+
+    // Create PKCE challenge
+    const hash =
+        await crypto.subtle.digest(
+            "SHA-256",
+            new TextEncoder().encode(codeVerifier)
+        );
+
+    const codeChallenge =
+        btoa(
+            String.fromCharCode(...new Uint8Array(hash))
+        )
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "");
+
+    // Create state
+    const state =
+        crypto.getRandomValues(new Uint8Array(16))
+            .reduce(
+                (s, b) =>
+                    s + b.toString(16).padStart(2, "0"),
+                ""
+            );
+
+    sessionStorage.setItem(
+        "pkce_code_verifier",
+        codeVerifier
+    );
+
+    sessionStorage.setItem(
+        "oauth_state",
+        state
+    );
+
+    const authUrl =
+        "https://auth.deriv.com/oauth2/auth" +
+        "?response_type=code" +
+        "&client_id=" +
+        encodeURIComponent(DERIV_APP_ID) +
+        "&redirect_uri=" +
+        encodeURIComponent(redirectUri) +
+        "&scope=trade" +
+        "&state=" +
+        encodeURIComponent(state) +
+        "&code_challenge=" +
+        encodeURIComponent(codeChallenge) +
+        "&code_challenge_method=S256";
+
+    console.log("REDIRECTING TO DERIV");
+
+    window.location.href = authUrl;
+};
+    // CONNECT
+    document.getElementById("connect").onclick = function () {
+
+        status.innerText = "Status: Connecting...";
+
+        socket = new WebSocket(
+            "wss://api.derivws.com/trading/v1/options/ws/public"
+        );
+
+        // CONNECTED
+        socket.onopen = function () {
+
+            status.innerText = "Status: Connected to Deriv";
+
+            socket.send(JSON.stringify({
+                active_symbols: "brief",
+                req_id: 1
+            }));
+
+        };
+
+        // MESSAGE FROM DERIV
+        socket.onmessage = function (event) {
+
+            const data = JSON.parse(event.data);
+
+            console.log("DERIV:", data);
+
+            // ACTIVE SYMBOLS
+            if (data.msg_type === "active_symbols") {
+
+                console.log(
+    "ALL DERIV MARKETS:",
+    data.active_symbols
+);
+
+console.log(
+    "FIRST MARKET:",
+    data.active_symbols[0]
+);
+
+                const select =
+                    document.getElementById("stepIndexSelect");
+
+                // Clear dropdown
+                select.innerHTML = "";
+
+                // Default option
+                const defaultOption =
+                    document.createElement("option");
+
+                defaultOption.value = "";
+                defaultOption.textContent =
+                    "Select Step Index";
+
+                select.appendChild(defaultOption);
+
+                // TEMPORARILY SHOW ALL MARKETS
+               data.active_symbols.forEach(function (symbol) {
+
+    const option =
+        document.createElement("option");
+
+    option.value =
+        symbol.underlying_symbol;
+
+    option.textContent =
+        symbol.underlying_symbol_name +
+        " (" +
+        symbol.underlying_symbol +
+        ")";
+
+    select.appendChild(option);
+
+});
+
+                status.innerText =
+                    "Connected — " +
+                    data.active_symbols.length +
+                    " markets loaded";
+            }
+
+        };
+
+        // ERROR
+        socket.onerror = function (error) {
+
+            console.error("WebSocket error:", error);
+
+            status.innerText =
+                "Status: Connection error";
+
+        };
+
+        // DISCONNECTED
+        socket.onclose = function () {
+
+            status.innerText =
+                "Status: Disconnected";
+
+        };
+
+    };
+
+
+ document.getElementById("start").onclick = function () {
+
+    console.log("NEW VERSION TEST 123");
+
+    const select =
+        document.getElementById("stepIndexSelect");
+
+    const selectedSymbol =
+        select.value;
+
+    const stakeInput =
+        document.getElementById("stake");
+
+    const stake =
+        parseFloat(stakeInput.value);
+
+    if (!selectedSymbol) {
+
+        status.innerText =
+            "Please select a market first";
+
+        return;
+    }
+
+    if (!stake || stake <= 0) {
+
+        status.innerText =
+            "Please enter a valid stake";
+
+        return;
+    }
+
+    console.log(
+        "SELECTED MARKET:",
+        selectedSymbol
+    );
+
+    console.log(
+        "STAKE:",
+        stake
+    );
+
+    console.log("CONTRACT 1: RISE");
+console.log("CONTRACT 2: FALL");
+
+console.log("RISE DURATION: 2 TICKS");
+console.log("FALL DURATION: 2 TICKS");
+
+status.innerText 
+    "Rise/Fall settings ready";
+
+console.log("RISE CREATED");
+const fallContract = {
+    symbol: selectedSymbol,
+    contract: "FALL",
+    duration: 2,
+    duration_unit: "t",
+    stake: stake
+};
+
+console.log("FALL CREATED");
+    status.innerText =
+        "Ready — " +
+        selectedSymbol +
+        " | Stake: " +
+        stake;
+
+};
+
+    // STOP
+    document.getElementById("stop").onclick = function () {
+
+        status.innerText =
+            "Status: Bot stopped";
+
+    };
+
+</script>
+```
