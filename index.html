@@ -61,7 +61,23 @@
 </head>
 
 <body>
+  
+    
+<div id="loginSection">
 
+    <h2>Deriv Login</h2>
+
+    <button id="login">
+        Login to Deriv
+    </button>
+
+    <p id="loginStatus">
+        Not logged in
+    </p>
+
+</div>
+
+<hr>
 <div class="container">
 
     <h1>Davie Step Index Bot</h1>
@@ -123,6 +139,27 @@
 
     const status = document.getElementById("status");
 
+const DERIV_APP_ID = "357u3eTS0KOSxYtUprgND";
+console.log("DERIV APP ID:", DERIV_APP_ID);
+document.getElementById("login").onclick = function () {
+
+    console.log("LOGIN BUTTON CLICKED");
+
+    const redirectUri =
+        "https://davie001-hub.github.io/benaa-step-index-bot/";
+
+    const authUrl =
+        "https://auth.deriv.com/oauth2/auth" +
+        "?response_type=code" +
+        "&client_id=" + encodeURIComponent(DERIV_APP_ID) +
+        "&redirect_uri=" + encodeURIComponent(redirectUri) +
+        "&scope=trade";
+
+    console.log("AUTH URL:", authUrl);
+
+    window.location.href = authUrl;
+
+};
     // CONNECT
     document.getElementById("connect").onclick = function () {
 
