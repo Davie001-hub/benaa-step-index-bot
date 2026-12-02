@@ -149,69 +149,7 @@ document.getElementById("login").onclick = function () {
         "https://benaa-step-index-bot.vercel.app/api/oauth/start";
 
 };
-    // Create PKCE verifier
-    const array =
-        crypto.getRandomValues(new Uint8Array(64));
-
-    const codeVerifier =
-        Array.from(array)
-            .map(v =>
-                "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"[v % 66]
-            )
-            .join("");
-
-    // Create PKCE challenge
-    const hash =
-        await crypto.subtle.digest(
-            "SHA-256",
-            new TextEncoder().encode(codeVerifier)
-        );
-
-    const codeChallenge =
-        btoa(
-            String.fromCharCode(...new Uint8Array(hash))
-        )
-        .replace(/\+/g, "-")
-        .replace(/\//g, "_")
-        .replace(/=+$/, "");
-
-    // Create state
-    const state =
-        crypto.getRandomValues(new Uint8Array(16))
-            .reduce(
-                (s, b) =>
-                    s + b.toString(16).padStart(2, "0"),
-                ""
-            );
-
-    sessionStorage.setItem(
-        "pkce_code_verifier",
-        codeVerifier
-    );
-
-    sessionStorage.setItem(
-        "oauth_state",
-        state
-    );
-
-    const authUrl =
-        "https://auth.deriv.com/oauth2/auth" +
-        "?response_type=code" +
-        "&client_id=" +
-        encodeURIComponent(DERIV_APP_ID) +
-        "&redirect_uri=" +
-        encodeURIComponent(redirectUri) +
-        "&scope=trade" +
-        "&state=" +
-        encodeURIComponent(state) +
-        "&code_challenge=" +
-        encodeURIComponent(codeChallenge) +
-        "&code_challenge_method=S256";
-
-    console.log("REDIRECTING TO DERIV");
-
-    window.location.href = authUrl;
-};
+  
     // CONNECT
     document.getElementById("connect").onclick = function () {
 
