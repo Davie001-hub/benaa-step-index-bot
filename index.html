@@ -141,13 +141,14 @@
 
 const DERIV_APP_ID = "357u3eTS0KOSxYtUprgND";
 console.log("DERIV APP ID:", DERIV_APP_ID);
-document.getElementById("login").onclick = async function () {
+document.getElementById("login").onclick = function () {
 
     console.log("LOGIN BUTTON CLICKED");
 
-    const redirectUri =
-        "https://davie001-hub.github.io/benaa-step-index-bot/";
+    window.location.href =
+        "https://benaa-step-index-bot.vercel.app/api/oauth/start";
 
+};
     // Create PKCE verifier
     const array =
         crypto.getRandomValues(new Uint8Array(64));
