@@ -1,3 +1,4 @@
+```javascript
 export default async function handler(req, res) {
 
     const code = req.query.code;
@@ -5,6 +6,21 @@ export default async function handler(req, res) {
     if (!code) {
         return res.status(400).send("Missing authorization code");
     }
+
+    const cookies = req.headers.cookie || "";
+
+    const match = cookies.match(
+        /(?:^|;\s*)pkce_verifier=([^;]+)/
+    );
+
+    if (!match) {
+        return res.status(400).send(
+            "Missing PKCE verifier. Please start Login again."
+        );
+    }
+
+    const codeVerifier =
+        decodeURIComponent(match[1]);
 
     const clientId =
         process.env.DERIV_APP_ID;
@@ -37,7 +53,10 @@ export default async function handler(req, res) {
                                 clientId,
 
                             redirect_uri:
-                                redirectUri
+                                redirectUri,
+
+                            code_verifier:
+                                codeVerifier
                         })
                 }
             );
@@ -76,3 +95,4 @@ export default async function handler(req, res) {
         );
     }
 }
+```
