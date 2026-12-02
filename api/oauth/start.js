@@ -1,8 +1,10 @@
+```javascript
 const crypto = require("crypto");
 
 export default function handler(req, res) {
 
-    const clientId = "357u3eTS0KOSxYtUprgND";
+    const clientId =
+        "357u3eTS0KOSxYtUprgND";
 
     const redirectUri =
         "https://benaa-step-index-bot.vercel.app/api/oauth/callback";
@@ -33,5 +35,11 @@ export default function handler(req, res) {
         encodeURIComponent(codeChallenge) +
         "&code_challenge_method=S256";
 
+    res.setHeader(
+        "Set-Cookie",
+        `pkce_verifier=${codeVerifier}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`
+    );
+
     res.redirect(302, authUrl);
 }
+```
